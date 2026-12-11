@@ -5,10 +5,13 @@ export default function Login({ onLogin }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+
     if (!username.trim() || !password.trim()) {
       setError('Please provide both username and password.');
       return;
@@ -19,8 +22,29 @@ export default function Login({ onLogin }) {
       return;
     }
 
-    onLogin(username.trim());
-    navigate('/');
+    setLoading(true);
+    try {
+      const res = await fetch('http://localhost:5001/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: username.trim(), password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || 'Login failed.');
+        setLoading(false);
+        return;
+      }
+
+      // Passes { user_id, username } from MySQL up to App.jsx
+      onLogin(data);
+      navigate('/');
+    } catch (err) {
+      setError('Cannot connect to server. Make sure node index.js is running.');
+      setLoading(false);
+    }
   };
 
   return (
@@ -56,8 +80,8 @@ export default function Login({ onLogin }) {
             />
           </div>
 
-          <button type="submit" className="glow-button">
-            Sign In
+          <button type="submit" className="glow-button" disabled={loading}>
+            {loading ? 'Connecting...' : 'Sign In'}
           </button>
         </form>
       </div>
